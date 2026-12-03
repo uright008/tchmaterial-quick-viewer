@@ -23,6 +23,15 @@ class SettingsStore {
   static const _kThemeMode = 'theme_mode';
   static const _kSortOrder = 'sort_order';
   static const _kAutoOpenNative = 'auto_open_native';
+  static const _kExpandedCategories = 'category_expanded_v1';
+  static const _kSelectedCategory = 'category_selected_v1';
+
+  /// 最多保存多少条展开记录。
+  ///
+  /// 分类树最多约 1600 个节点，全部展开时每条键都是一长串 tag_id 路径，
+  /// 不加限制会让 `shared_preferences` 里堆出几百 KB 的 XML。用户实际
+  /// 手动展开的分支远小于这个数，按插入顺序保留最近的一批即可。
+  static const int _maxExpandedCategories = 1000;
 
   Credentials readCredentials() {
     final raw = _prefs.getString(_kCredentials);
@@ -56,6 +65,30 @@ class SettingsStore {
   bool readAutoOpenNative() => _prefs.getBool(_kAutoOpenNative) ?? false;
   Future<void> writeAutoOpenNative(bool value) =>
       _prefs.setBool(_kAutoOpenNative, value);
+
+  /// 上次退出时处于展开状态的分类节点（`CategoryNode.uniqueKey` 集合）。
+  Set<String> readExpandedCategoryKeys() =>
+      (_prefs.getStringList(_kExpandedCategories) ?? const <String>[]).toSet();
+
+  Future<void> writeExpandedCategoryKeys(Set<String> keys) {
+    // 超出上限时丢掉最早插入的键，保证当前展开的分支优先留下。
+    final values = keys.length <= _maxExpandedCategories
+        ? keys.toList(growable: false)
+        : keys
+              .skip(keys.length - _maxExpandedCategories)
+              .toList(growable: false);
+    return _prefs.setStringList(_kExpandedCategories, values);
+  }
+
+  /// 上次选中的分类节点；`null` 表示「全部教材」。
+  String? readSelectedCategoryKey() {
+    final value = _prefs.getString(_kSelectedCategory);
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Future<void> writeSelectedCategoryKey(String? key) => key == null
+      ? _prefs.remove(_kSelectedCategory)
+      : _prefs.setString(_kSelectedCategory, key);
 }
 
 /// 磁盘缓存与下载目录。

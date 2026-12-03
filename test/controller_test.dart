@@ -18,8 +18,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tchmaterial_quick_viewer/src/core/api_client.dart';
 import 'package:tchmaterial_quick_viewer/src/data/catalog_repository.dart';
 import 'package:tchmaterial_quick_viewer/src/data/local_store.dart';
+import 'package:tchmaterial_quick_viewer/src/models/category.dart';
 import 'package:tchmaterial_quick_viewer/src/models/credentials.dart';
 import 'package:tchmaterial_quick_viewer/src/state/catalog_controller.dart';
+import 'package:tchmaterial_quick_viewer/src/state/category_expansion_controller.dart';
 import 'package:tchmaterial_quick_viewer/src/state/library_controller.dart';
 import 'package:tchmaterial_quick_viewer/src/state/settings_controller.dart';
 
@@ -83,6 +85,22 @@ void main() {
       // 释放后再调用不应抛异常，也不应再通知。
       expect(() => c.select(null), returnsNormally);
       expect(n.value, 1);
+    });
+
+    test('select 会把当前分类写进记忆', () {
+      final memory = CategoryExpansionController();
+      final controller = CatalogController(buildRepository(), memory: memory);
+      final node = CategoryNode(id: 'yuwen', name: '语文', dimensionId: 'zxxxk');
+
+      controller.select(node);
+      expect(memory.lastSelectedKey, node.uniqueKey);
+
+      controller.select(null);
+      expect(
+        memory.lastSelectedKey,
+        isNull,
+        reason: '选择「全部教材」应当清掉记忆，否则重启后会跳回旧分类',
+      );
     });
   });
 

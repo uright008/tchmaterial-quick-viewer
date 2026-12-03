@@ -8,12 +8,19 @@ import '../data/catalog_index.dart';
 import '../data/catalog_repository.dart';
 import '../models/category.dart';
 import '../models/textbook.dart';
+import 'category_expansion_controller.dart';
 import 'settings_controller.dart';
 
 class CatalogController extends ChangeNotifier {
-  CatalogController(this._repository);
+  CatalogController(this._repository, {CategoryExpansionController? memory})
+    // 具名参数不能以下划线开头，所以无法写成 `this._memory`。
+    // ignore: prefer_initializing_formals
+    : _memory = memory;
 
   final CatalogRepository _repository;
+
+  /// 分类选择与展开状态的持久化记忆；为 null 时只在本进程内生效。
+  final CategoryExpansionController? _memory;
 
   bool _disposed = false;
 
@@ -112,6 +119,13 @@ class CatalogController extends ChangeNotifier {
       if (previousKey != null) {
         _selected = _findByUniqueKey(index.root, previousKey);
       }
+      // 首次加载（或上次刷新失败）：恢复上次退出时选中的分类。
+      if (_selected == null) {
+        final remembered = _memory?.lastSelectedKey;
+        if (remembered != null) {
+          _selected = _findByUniqueKey(index.root, remembered);
+        }
+      }
       _error = null;
     } on ApiException catch (error) {
       _error = error.message;
@@ -127,6 +141,8 @@ class CatalogController extends ChangeNotifier {
   void select(CategoryNode? node) {
     _selected = node;
     _query = '';
+    // 记住「当前分类」：下次启动仍回到这里，分类面板也会沿这条路径展开。
+    _memory?.rememberSelected(node?.uniqueKey);
     _safeNotify();
   }
 

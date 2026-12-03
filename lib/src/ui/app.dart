@@ -8,6 +8,7 @@ import '../core/api_client.dart';
 import '../data/catalog_repository.dart';
 import '../data/local_store.dart';
 import '../state/catalog_controller.dart';
+import '../state/category_expansion_controller.dart';
 import '../state/library_controller.dart';
 import '../state/settings_controller.dart';
 import 'home_page.dart';
@@ -29,6 +30,7 @@ class TchMaterialApp extends StatefulWidget {
 
 class _TchMaterialAppState extends State<TchMaterialApp> {
   late final SettingsController _settings;
+  late final CategoryExpansionController _categoryMemory;
   late final PlatformApi _api;
   late final CatalogRepository _repository;
   late final CatalogController _catalog;
@@ -39,11 +41,15 @@ class _TchMaterialAppState extends State<TchMaterialApp> {
     super.initState();
     _settings = SettingsController(widget.settingsStore);
 
+    // 分类树的展开状态与当前分类要跨「关闭菜单」和「重启应用」保留，
+    // 所以状态放在面板之外，并落到同一份偏好存储里。
+    _categoryMemory = CategoryExpansionController(store: widget.settingsStore);
+
     // 每次请求都现读凭据，用户改完设置后立即生效，无需重建 API 客户端。
     _api = PlatformApi(credentials: () => _settings.credentials);
 
     _repository = CatalogRepository(api: _api, cache: widget.cacheStore);
-    _catalog = CatalogController(_repository);
+    _catalog = CatalogController(_repository, memory: _categoryMemory);
     _library = LibraryController(_repository);
 
     // 把持久化的排序偏好灌进目录控制器。
@@ -57,6 +63,7 @@ class _TchMaterialAppState extends State<TchMaterialApp> {
     _api.close();
     _catalog.dispose();
     _library.dispose();
+    _categoryMemory.dispose();
     _settings.dispose();
     super.dispose();
   }
@@ -68,6 +75,7 @@ class _TchMaterialAppState extends State<TchMaterialApp> {
         ChangeNotifierProvider.value(value: _settings),
         ChangeNotifierProvider.value(value: _catalog),
         ChangeNotifierProvider.value(value: _library),
+        ChangeNotifierProvider.value(value: _categoryMemory),
         Provider<PlatformApi>.value(value: _api),
         Provider<CatalogRepository>.value(value: _repository),
       ],

@@ -8,6 +8,7 @@ import '../../data/catalog_repository.dart';
 import '../../models/category.dart';
 import '../../models/textbook.dart';
 import '../../state/catalog_controller.dart';
+import '../../state/category_expansion_controller.dart';
 import '../../state/library_controller.dart';
 import '../../state/settings_controller.dart';
 import '../widgets/book_card.dart';
@@ -87,6 +88,7 @@ class _BrowsePageState extends State<BrowsePage> {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
+    final expansion = context.read<CategoryExpansionController>();
     final narrow = MediaQuery.sizeOf(context).width < 760;
     final showSidebar = _showSidebar && !narrow;
 
@@ -140,6 +142,7 @@ class _BrowsePageState extends State<BrowsePage> {
                     child: CategoryTreePanel(
                       index: catalog.index,
                       selected: catalog.selected,
+                      expansion: expansion,
                       onSelect: (node) {
                         catalog.select(node.id == kCatalogRootNodeId
                             ? null
@@ -160,6 +163,7 @@ class _BrowsePageState extends State<BrowsePage> {
 
   void _openTreeSheet(BuildContext context) {
     final catalog = context.read<CatalogController>();
+    final expansion = context.read<CategoryExpansionController>();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -169,6 +173,7 @@ class _BrowsePageState extends State<BrowsePage> {
         child: CategoryTreePanel(
           index: catalog.index,
           selected: catalog.selected,
+          expansion: expansion,
           onSelect: (node) {
             catalog.select(node.id == kCatalogRootNodeId ? null : node);
             Navigator.of(context).maybePop();
